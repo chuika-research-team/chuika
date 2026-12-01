@@ -1,0 +1,204 @@
+openapi: 0.1.0
+info:
+  title: Chuika's openapi
+  description: API для получения прогнозов по спортивным матчам футбола и хоккея.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/v1
+    description: Локальный сервер разработки
+paths:
+  /matches:
+    get:
+      summary: Получить список ближайших матчей по конкретному виду спорта.
+      description: Возвращает список будущих матчей для указанного вида спорта с поддержкой пагинации и фильтрации по датам.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Количество матчей в ответе (для пагинации)
+          schema:
+            type: integer
+            default: 10
+            example: 10
+        - name: offset
+          in: query
+          required: false
+          description: Смещение (для пагинации)
+          schema:
+            type: integer
+            default: 0
+            example: 0
+        - name: from
+          in: query
+          required: false
+          description: >
+            Дата начала поиска матчей (ISO 8601). 
+            Если параметр не передан, сервер автоматически использует текущую дату (сегодня). 
+            Матчи, стартующие раньше этой даты, исключаются.
+          schema:
+            type: string
+            format: date
+            example: "2026-10-26"
+        - name: until
+          in: query
+          required: false
+          description: >
+            Самая поздняя дата матча (ISO 8601). 
+            Матчи, стартующие позже этой даты, исключаются.
+          schema:
+            type: string
+            format: date
+            example: "2026-11-02"
+      responses:
+        '200':
+          description: Успешное получение списка матчей
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - matches
+                  - total
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+                  total:
+                    type: integer
+                    description: Общее количество найденных матчей
+                    example: 42
+        '400':
+          description: Неверный формат параметров, невалидные даты или неизвестный вид спорта
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /matches/{matchId}/prediction:
+    get:
+      summary: Получить прогноз на конкретный матч
+      description: Возвращает аналитический прогноз, вероятности исходов и рекомендацию для ставки на основе ID матча.
+      parameters:
+        - name: matchId
+          in: path
+          required: true
+          description: Уникальный идентификатор матча (UUID)
+          schema:
+            type: string
+            format: uuid
+            example: d3b07384-d113-4953-a5e3-01130fc22e5a
+      responses:
+        '200':
+          description: Успешно получен прогноз на матч
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+        '404':
+          description: Матч с указанным ID не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Match:
+      type: object
+      required:
+        - id
+        - homeTeam
+        - awayTeam
+        - startTime
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: d3b07384-d113-4953-a5e3-01130fc22e5a
+        homeTeam:
+          type: string
+          example: Arsenal
+        awayTeam:
+          type: string
+          example: Chelsea
+        startTime:
+          type: string
+          format: date-time
+          example: '2026-10-26T19:45:00Z'
+        status:
+          type: string
+          enum: [SCHEDULED, LIVE, FINISHED, CANCELLED]
+          example: SCHEDULED
+          
+
+    Prediction:
+      type: object
+      required:
+        - matchId
+        - probabilities
+        - confidence
+        - comment
+        - unaccountedSourses
+      properties:
+        matchId:
+          type: string
+          format: uuid
+          example: d3b07384-d113-4953-a5e3-01130fc22e5a
+        probabilities:
+          type: object
+          description: Распределение вероятностей на результат матча.
+          required:
+            - homeWin
+            - draw
+            - awayWin
+          properties:
+            homeWin:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: Вероятность победы первой команды (хозяев).
+              example: 0.55
+            draw:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: Вероятность ничьей. Для хоккея возвращает 0 (исключает ничью).
+              example: 0.25
+            awayWin:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: Вероятность победы второй команды (гостей).
+              example: 0.20
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Уровень уверенности алгоритма в данном прогнозе.
+          example: 0.97
+        comment:
+          type: string
+          description: Текстовое обоснование прогноза, сгенерированное моделью (анализ формы, травм и т.д.).
+          example: "У гостей травмирован ключевой защитник, а хозяева имеют серию из 4 побед на домашней арене. Можно ожидать уверенную победу первой команды."
+        unaccountedSourses:
+          type: array
+          description: Список неучтенных источников из-за их недоступности (возможно временной). 
+          items:
+            type: string
+          example: ["Соц. сети некоторых игроков команды гостей"]
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum: [INVALID_SPORT_TYPE, INVALID_DATE_FORMAT, INVALID_DATE_RANGE, MATCH_NOT_FOUND]
+          example: INVALID_DATE_RANGE
+        message:
+          type: string
+          example: Дата 'from' не может быть позже даты 'until'.
+
