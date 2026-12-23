@@ -1,8 +1,8 @@
 fullnameOverride: "chuika-postgresql"
 
 auth:
-  username: "chuika"
-  database: "chuika"
+  username: "${POSTGRES_USER}"
+  database: "${POSTGRES_DB}"
   existingSecret: "chuika-secret"
   secretKeys:
     adminPasswordKey: "POSTGRES_PASSWORD"

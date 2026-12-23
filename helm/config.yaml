@@ -1,9 +1,4 @@
 apiVersion: v1
-kind: Namespace
-metadata:
-  name: chuika
----
-apiVersion: v1
 kind: ConfigMap
 metadata:
   name: chuika-config
