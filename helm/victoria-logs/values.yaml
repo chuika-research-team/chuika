@@ -35,6 +35,6 @@ vector:
           } else {
             .parse_error = true   
           }
-          .service = .kubernetes.pod_labels.app
+          .service = string(.kubernetes.pod_labels.app) ?? string(.kubernetes.pod_labels."app.kubernetes.io/name") ?? null
           .env = "minikube"
           .message = redact(string!(.message), filters: [r'[\w.+-]+@[\w-]+\.[\w.]+'])
