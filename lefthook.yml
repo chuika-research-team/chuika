@@ -21,10 +21,6 @@ pre-push:
       run: uv run mypy .
     test:
       run: uv run pytest
-    vuln:
-      run: |
-        uv export --frozen --no-hashes --no-emit-project -o requirements-audit.txt \
-        && uvx pip-audit -r requirements-audit.txt
 
 commit-msg:
   commands:

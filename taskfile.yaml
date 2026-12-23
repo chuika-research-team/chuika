@@ -1,0 +1,63 @@
+version: '3'
+
+dotenv: ['.env']
+
+vars:
+  PG_VERSION: 18.12.34
+  VL_VERSION: 0.13.14
+
+tasks:
+  up:
+    desc: Поднять всё в minikube
+    cmds:
+      - minikube status >/dev/null 2>&1 || minikube start
+      - helm repo add vm https://victoriametrics.github.io/helm-charts/ --force-update
+      - helm repo update vm
+      - kubectl apply -f helm/chuika/namespace.yaml -f helm/victoria-logs/namespace.yaml
+      - task: config
+      - task: postgres
+      - task: logging
+      - task: status
+
+  config:
+    desc: Применить ConfigMap и Secret из .env
+    preconditions:
+      - sh: test -f .env
+        msg: "Не найден .env — скопируй .env.example в .env и заполни значения"
+    cmds:
+      - envsubst < helm/config.yaml | kubectl apply -f -
+
+  postgres:
+    desc: Установить/обновить PostgreSQL
+    preconditions:
+      - sh: test -f .env
+        msg: "Не найден .env — скопируй .env.example в .env и заполни значения"
+    cmds:
+      - envsubst < helm/postgres/values.yaml | helm upgrade --install postgres oci://registry-1.docker.io/bitnamicharts/postgresql --version {{.PG_VERSION}} -n chuika -f - --wait
+
+  logging:
+    desc: Установить/обновить VictoriaLogs + Vector
+    cmds:
+      - helm upgrade --install vl vm/victoria-logs-single --version {{.VL_VERSION}} -n logging -f helm/victoria-logs/values.yaml --wait
+
+  status:
+    desc: Показать поды, PVC и сервисы
+    cmds:
+      - kubectl get pods,pvc,svc -n chuika
+      - kubectl get pods,pvc,svc -n logging
+
+  pf:pg:
+    desc: Port-forward PostgreSQL (localhost:5432)
+    cmds:
+      - kubectl port-forward -n chuika svc/chuika-postgresql 5432:5432
+
+  pf:vl:
+    desc: Port-forward VictoriaLogs (localhost:9428)
+    cmds:
+      - kubectl port-forward -n logging svc/vl-victoria-logs-single-server 9428:9428
+
+  down:
+    desc: Удалить релизы (PVC и данные остаются)
+    cmds:
+      - helm uninstall postgres -n chuika --ignore-not-found
+      - helm uninstall vl -n logging --ignore-not-found
