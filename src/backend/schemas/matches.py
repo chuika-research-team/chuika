@@ -20,6 +20,8 @@ class MatchesQueryParams(BaseModel):
         return self
 
 class MatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     home_team: str = Field(serialization_alias="homeTeam")
     away_team: str = Field(serialization_alias="awayTeam")

@@ -4,10 +4,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from src.backend.api.errors import APIError, api_error_handler
 from src.backend.api.matches import router as matches_router
+from src.backend.database.session import database
+from src.backend.database.session import database
+from src.backend.services import FootballDataClient, MatchSyncService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
+    await database.create_tables()
+    client = FootballDataClient()
+    sync_service = MatchSyncService(client)
+    try:
+        async with database.session() as session:
+            count = await sync_service.sync_matches(session)
+            print(f"Обработано матчей: {count}")
+        yield
+    finally:
+        await database.close()
 
 app = FastAPI(
     title="Chuika's API",
