@@ -218,3 +218,13 @@ jobs:
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@v4
+
+  notify:
+    needs: [changes, lint, typecheck, test, infra-check, secrets, sast]
+    if: always()
+    uses: ./.github/workflows/reusable-notify.yml
+    with:
+      status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && '*FAILED*' || '*SUCCESS*' }}
+      results: changes=${{ needs.changes.result }}, lint=${{ needs.lint.result }}, typecheck=${{ needs.typecheck.result }}, test=${{ needs.test.result }}, infra=${{ needs.infra-check.result }}, secrets=${{ needs.secrets.result }}, sast=${{ needs.sast.result }}
+      send_telegram: ${{ github.ref == 'refs/heads/main' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+    secrets: inherit
