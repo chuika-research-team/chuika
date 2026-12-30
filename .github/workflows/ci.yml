@@ -156,3 +156,16 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }} 
           files: junit.xml 
           report_type: test_results
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@v3.101.0
+        with:
+          extra_args: --only-verified
