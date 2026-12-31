@@ -97,6 +97,28 @@ VITE_API_KEY=your-api-key
 ```
 Файл `.env.local` предназначен только для локальной настройки.
 
+## Установка Python/ML-части через uv
+
+Python-зависимости описаны в `pyproject.toml` и зафиксированы в `uv.lock`.
+Для установки uv в Windows используйте:
+
+```powershell
+winget install --id=astral-sh.uv -e
+```
+
+Из корня репозитория установите Python указанной версии и зависимости проекта:
+
+```powershell
+uv python install
+uv sync --locked --dev
+```
+
+Запустить тесты Python-части можно так:
+
+```powershell
+uv run pytest
+```
+
 ## Возможности приложения
 
 - прогнозы только для футбольных и хоккейных матчей;
