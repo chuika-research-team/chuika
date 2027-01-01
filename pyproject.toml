@@ -6,23 +6,8 @@ readme = "README.md"
 authors = []
 requires-python = ">=3.14"
 dependencies = [
-    "aiosqlite>=0.20.0,<1.0.0",
-    "httpx>=0.27.0,<1.0.0",
-    "alembic>=1.20.1",
-    "sqlalchemy[asyncio]>=2.1.8",
-    "ipykernel>=7.4.0",
-    "matplotlib>=3.11.2",
-    "numpy>=2.5.3",
-    "pandas>=3.0.6",
-    "plotly>=7.1.0",
-    "scikit-learn>=1.9.1",
-    "scipy>=1.18.1",
-    "seaborn>=0.13.2",
-    "uvicorn[standard]>=0.30.0,<1.0.0",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.3",
-    "fastapi>=0.163.1",
-    "openapi-generator-cli[jdk4py]>=7.29.0",
 ]
 
 [project.scripts]
@@ -33,6 +18,26 @@ requires = ["uv_build>=0.13.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+backend = [
+    "alembic>=1.20.1",
+    "fastapi>=0.163.1",
+    "sqlalchemy[asyncio]>=2.1.8",
+    "httpx>=0.27.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "aiosqlite>=0.20.0,<1.0.0",
+]
+ml = [
+    "numpy>=2.5.3",
+    "pandas>=3.0.6",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+]
+notebooks = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "plotly>=7.1.0",
+    "seaborn>=0.13.2",
+]
 dev = [
     "commitizen>=4.19.0",
     "lefthook>=2.1.16",
@@ -41,3 +46,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
 ]
+
+[tool.uv]
+default-groups = ["backend", "ml", "notebooks", "dev"]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+exclude = ["alembic"]

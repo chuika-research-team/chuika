@@ -1,0 +1,46 @@
+name: Reusable Notify
+
+on:
+  workflow_call:
+    inputs:
+      status:
+        required: true
+        type: string
+      results:
+        required: true
+        type: string
+      send_telegram:
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Write summary
+        env:
+          STATUS: ${{ inputs.status }}
+          RESULTS: ${{ inputs.results }}
+        run: |
+          {
+            echo "### $STATUS — \`$GITHUB_REPOSITORY\`"
+            echo "- Branch: \`$GITHUB_REF_NAME\` | Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Jobs: \`$RESULTS\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send Telegram notification
+        if: inputs.send_telegram && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        uses: appleboy/telegram-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          format: markdown
+          message: |
+            ${{ inputs.status }} — `${{ github.repository }}`
+            *Branch:* `${{ github.ref_name }}` | *Commit:* `${{ github.sha }}`
+            *Jobs:* ${{ inputs.results }}
+            [Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

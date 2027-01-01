@@ -33,7 +33,7 @@ vector:
           if err == null && is_object(structured) {
             . = merge(., object!(structured))
           } else {
-            .parse_error = true   
+            .parse_error = true
           }
           .service = string(.kubernetes.pod_labels.app) ?? string(.kubernetes.pod_labels."app.kubernetes.io/name") ?? null
           .env = "minikube"
