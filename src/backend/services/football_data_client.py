@@ -11,6 +11,7 @@ from src.backend.schemas.football_data import FootballDataMatchesResponse
 class FootballDataAPIError(RuntimeError):
     pass
 
+
 class FootballDataClient:
     BASE_URL: Final[str] = "https://api.football-data.org/v4"
     WINDOW_DAYS: Final[int] = 10

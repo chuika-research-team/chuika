@@ -8,6 +8,7 @@ from src.backend.database.session import database
 from src.backend.database.session import database
 from src.backend.services import FootballDataClient, MatchSyncService
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.create_tables()
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
     finally:
         await database.close()
 
+
 app = FastAPI(
     title="Chuika's API",
     description="Каркас API для расписания и прогнозов футбольных матчей.",
@@ -28,22 +30,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
 @app.exception_handler(APIError)
 async def handle_api_error(request: Request, exc: APIError):
     return await api_error_handler(request, exc)
 
+
 @app.exception_handler(RequestValidationError)
 async def handle_validation_error(request: Request, exc: RequestValidationError):
     errors = exc.errors()
-    if any("from" in error.get("loc", ()) or "until" in error.get("loc", ()) for error in errors):
+    if any(
+        "from" in error.get("loc", ()) or "until" in error.get("loc", ())
+        for error in errors
+    ):
         return JSONResponse(
             status_code=400,
-            content={"code": "INVALID_DATE_FORMAT",
-                     "message": "Dates must use ISO 8601 format YYYY-MM-DD."},
+            content={
+                "code": "INVALID_DATE_FORMAT",
+                "message": "Dates must use ISO 8601 format YYYY-MM-DD.",
+            },
         )
     return JSONResponse(status_code=422, content={"detail": errors})
 
+
 app.include_router(matches_router, prefix="/v1")
+
 
 @app.get("/health", tags=["Health"])
 async def health_check():

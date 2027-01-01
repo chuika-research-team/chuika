@@ -28,15 +28,18 @@ def parse_query_params(
     until: date | None = None,
 ) -> MatchesQueryParams:
     try:
-        return MatchesQueryParams.model_validate({
-            "limit": limit,
-            "offset": offset,
-            "from": from_date,
-            "until": until,
-        })
+        return MatchesQueryParams.model_validate(
+            {
+                "limit": limit,
+                "offset": offset,
+                "from": from_date,
+                "until": until,
+            }
+        )
     except ValidationError as exc:
         raise APIError(
-            400, "INVALID_DATE_RANGE",
+            400,
+            "INVALID_DATE_RANGE",
             "'from' must not be later than 'until'.",
         ) from exc
 
@@ -79,7 +82,8 @@ async def get_match_prediction(
     prediction = await PredictionCRUD(session).get_by_match_id(matchId)
     if prediction is None:
         raise APIError(
-            404, "PREDICTION_NOT_FOUND",
+            404,
+            "PREDICTION_NOT_FOUND",
             f"Prediction for match {matchId} was not found.",
         )
 

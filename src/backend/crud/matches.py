@@ -33,9 +33,13 @@ class MatchCRUD:
             for data in records
             if data.get("external_id") is not None
         }
-        result = await self.session.execute(
-            select(Match).where(Match.external_id.in_(external_ids))
-        ) if external_ids else None
+        result = (
+            await self.session.execute(
+                select(Match).where(Match.external_id.in_(external_ids))
+            )
+            if external_ids
+            else None
+        )
         existing_by_external_id = (
             {match.external_id: match for match in result.scalars().all()}
             if result is not None
@@ -87,16 +91,18 @@ class MatchCRUD:
         )
 
         if until is not None:
-            end_exclusive = datetime.combine(until + timedelta(days=1), time.min, tzinfo=timezone.utc)
+            end_exclusive = datetime.combine(
+                until + timedelta(days=1), time.min, tzinfo=timezone.utc
+            )
             statement = statement.where(Match.start_time < end_exclusive)
 
-        count_statement = select(func.count()).select_from(statement.order_by(None).subquery())
+        count_statement = select(func.count()).select_from(
+            statement.order_by(None).subquery()
+        )
         total = (await self.session.execute(count_statement)).scalar_one()
 
         statement = (
-            statement.order_by(Match.start_time.asc())
-            .offset(offset)
-            .limit(limit)
+            statement.order_by(Match.start_time.asc()).offset(offset).limit(limit)
         )
         result = await self.session.execute(statement)
         return list(result.scalars().all()), total

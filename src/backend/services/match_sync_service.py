@@ -1,4 +1,4 @@
-from datetime import date, timezone
+from datetime import date, UTC
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,7 +36,7 @@ class MatchSyncService:
                     "external_id": external_match.id,
                     "home_team": external_match.home_team.name,
                     "away_team": external_match.away_team.name,
-                    "start_time": external_match.utc_date.astimezone(timezone.utc),
+                    "start_time": external_match.utc_date.astimezone(UTC),
                     "status": self.STATUS_MAP[external_match.status],
                     "home_score": (
                         full_time_score.home if full_time_score is not None else None

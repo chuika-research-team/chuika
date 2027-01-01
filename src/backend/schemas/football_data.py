@@ -34,8 +34,15 @@ class ExternalScore(BaseModel):
 
 
 ExternalMatchStatus = Literal[
-    "SCHEDULED", "TIMED", "IN_PLAY", "PAUSED", "FINISHED",
-    "SUSPENDED", "POSTPONED", "CANCELLED", "AWARDED",
+    "SCHEDULED",
+    "TIMED",
+    "IN_PLAY",
+    "PAUSED",
+    "FINISHED",
+    "SUSPENDED",
+    "POSTPONED",
+    "CANCELLED",
+    "AWARDED",
 ]
 
 

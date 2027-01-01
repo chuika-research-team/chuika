@@ -1,4 +1,4 @@
-openapi: 0.1.0
+openapi: 3.0.3
 info:
   title: Chuika's openapi
   description: API для получения прогнозов по спортивным матчам футбола и хоккея.
@@ -69,7 +69,7 @@ paths:
                     description: Общее количество найденных матчей
                     example: 42
         '400':
-          description: Неверный формат параметров, невалидные даты или неизвестный вид спорта
+          description: Неверный формат параметров, невалидные даты
           content:
             application/json:
               schema:
@@ -78,7 +78,7 @@ paths:
   /matches/{matchId}/prediction:
     get:
       summary: Получить прогноз на конкретный матч
-      description: Возвращает аналитический прогноз, вероятности исходов и рекомендацию для ставки на основе ID матча.
+      description: Возвращает аналитический прогноз, вероятности исходов на основе ID матча.
       parameters:
         - name: matchId
           in: path
@@ -163,7 +163,7 @@ components:
               type: number
               minimum: 0
               maximum: 1
-              description: Вероятность ничьей. Для хоккея возвращает 0 (исключает ничью).
+              description: Вероятность ничьей.
               example: 0.25
             awayWin:
               type: number

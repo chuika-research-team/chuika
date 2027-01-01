@@ -13,9 +13,7 @@ from src.backend.database.base import Base
 
 class Database:
     def __init__(self, url: str | None = None, *, echo: bool = False) -> None:
-        self.url = url or os.getenv(
-            "DATABASE_URL", "sqlite+aiosqlite:///./matches.db"
-        )
+        self.url = url or os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./matches.db")
         self.engine = create_async_engine(self.url, echo=echo)
         self.session_factory = async_sessionmaker(
             bind=self.engine, class_=AsyncSession, expire_on_commit=False

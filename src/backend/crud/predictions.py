@@ -8,7 +8,6 @@ from src.backend.models.prediction import Prediction
 
 
 class PredictionCRUD:
-
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
@@ -27,4 +26,3 @@ class PredictionCRUD:
             select(Prediction).where(Prediction.match_id == match_id)
         )
         return result.scalar_one_or_none()
-
