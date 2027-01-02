@@ -26,8 +26,10 @@ jobs:
       pull-requests: read
     outputs:
       python: ${{ steps.filter.outputs.python }}
+      js: ${{ steps.filter.outputs.js }}
       infra: ${{ steps.filter.outputs.infra }}
       ci: ${{ steps.filter.outputs.ci }}
+      codeql_languages: ${{ steps.codeql.outputs.languages }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,6 +53,15 @@ jobs:
               - ".python-version"
               - "openapi.yaml"
               - ".github/workflows/ci.yml"
+            js:
+              - "frontend/**"
+              - "**/*.js"
+              - "**/*.jsx"
+              - "**/*.ts"
+              - "**/*.tsx"
+              - "**/package.json"
+              - "**/package-lock.json"
+              - ".github/workflows/ci.yml"
             infra:
               - "helm/**"
               - "taskfile.yaml"
@@ -59,6 +70,15 @@ jobs:
               - ".github/workflows/ci.yml"
             ci:
               - ".github/workflows/**"
+
+      - name: Compute CodeQL languages
+        id: codeql
+        env:
+          PY: ${{ steps.filter.outputs.python }}
+          JS: ${{ steps.filter.outputs.js }}
+        run: |
+          langs=$(jq -cn --arg py "$PY" --arg js "$JS" '[if $py == "true" then "python" else empty end, if $js == "true" then "javascript-typescript" else empty end]')
+          echo "languages=$langs" >> "$GITHUB_OUTPUT"
 
   lint:
     runs-on: ubuntu-latest
@@ -196,28 +216,35 @@ jobs:
           extra_args: --only-verified
 
   sast:
+    name: SAST (${{ matrix.language }})
     runs-on: ubuntu-latest
     needs: changes
     if: |
       !cancelled() && (
         github.event_name == 'workflow_dispatch' ||
         github.event_name == 'schedule' ||
-        ((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && needs.changes.result == 'success' && needs.changes.outputs.python == 'true')
+        ((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && needs.changes.result == 'success' && (needs.changes.outputs.python == 'true' || needs.changes.outputs.js == 'true'))
       )
     permissions:
       actions: read
       contents: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && '["python","javascript-typescript"]' || needs.changes.outputs.codeql_languages) }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Init CodeQL
         uses: github/codeql-action/init@v4
         with:
-          languages: python
+          languages: ${{ matrix.language }}
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
 
   notify:
     needs: [changes, lint, typecheck, test, infra-check, secrets, sast]
