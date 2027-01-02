@@ -4,7 +4,6 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from common.config import config as app_config
-
 from src.backend.database.base import Base
 from src.backend.models import Match  # noqa: F401
 

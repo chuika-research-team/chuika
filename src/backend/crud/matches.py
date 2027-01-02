@@ -1,4 +1,5 @@
-from datetime import date, datetime, time, timedelta, timezone
+import logging
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -6,6 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.backend.models.match import Match
+
+logger = logging.getLogger(__name__)
 
 
 class MatchCRUD:
@@ -17,6 +20,13 @@ class MatchCRUD:
         self.session.add(match)
         await self.session.commit()
         await self.session.refresh(match)
+
+        logger.info(
+            "Match created: id=%s external_id=%s",
+            match.id,
+            match.external_id,
+        )
+
         return match
 
     async def upsert_many(self, records: list[dict[str, Any]]) -> int:
@@ -26,7 +36,13 @@ class MatchCRUD:
         не создаёт дубликаты матчей из внешнего источника.
         """
         if not records:
+            logger.info("No matches to upsert")
             return 0
+
+        logger.info(
+            "Starting matches upsert: records=%s",
+            len(records),
+        )
 
         external_ids = {
             data["external_id"]
@@ -64,6 +80,10 @@ class MatchCRUD:
             processed += 1
 
         await self.session.commit()
+        logger.info(
+            "Matches upsert completed: processed=%s",
+            processed,
+        )
         return processed
 
     async def get_by_id(self, match_id: UUID) -> Match | None:
@@ -83,8 +103,8 @@ class MatchCRUD:
         limit: int = 10,
         offset: int = 0,
     ) -> tuple[list[Match], int]:
-        first_day = from_date or datetime.now(timezone.utc).date()
-        start_at = datetime.combine(first_day, time.min, tzinfo=timezone.utc)
+        first_day = from_date or datetime.now(UTC).date()
+        start_at = datetime.combine(first_day, time.min, tzinfo=UTC)
         statement = select(Match).where(
             Match.start_time >= start_at,
             Match.status.notin_({"FINISHED", "CANCELLED"}),
@@ -92,7 +112,7 @@ class MatchCRUD:
 
         if until is not None:
             end_exclusive = datetime.combine(
-                until + timedelta(days=1), time.min, tzinfo=timezone.utc
+                until + timedelta(days=1), time.min, tzinfo=UTC
             )
             statement = statement.where(Match.start_time < end_exclusive)
 
@@ -105,7 +125,15 @@ class MatchCRUD:
             statement.order_by(Match.start_time.asc()).offset(offset).limit(limit)
         )
         result = await self.session.execute(statement)
-        return list(result.scalars().all()), total
+        matches = list(result.scalars().all())
+
+        logger.info(
+            "Matches selected from database: count=%s total=%s",
+            len(matches),
+            total,
+        )
+
+        return matches, total
 
     async def update(self, match_id: UUID, **changes: Any) -> Match | None:
         match = await self.get_by_id(match_id)
@@ -116,12 +144,26 @@ class MatchCRUD:
                 setattr(match, field, value)
         await self.session.commit()
         await self.session.refresh(match)
+        logger.info(
+            "Match updated: id=%s fields=%s",
+            match_id,
+            list(changes.keys()),
+        )
         return match
 
     async def delete(self, match_id: UUID) -> bool:
         match = await self.get_by_id(match_id)
         if match is None:
+            logger.warning(
+                "Cannot delete match: id=%s not found",
+                match_id,
+            )
             return False
+
         await self.session.delete(match)
         await self.session.commit()
+        logger.info(
+            "Match deleted: id=%s",
+            match_id,
+        )
         return True

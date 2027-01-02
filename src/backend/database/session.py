@@ -1,6 +1,6 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-import os
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -8,16 +8,19 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from src.backend.database.base import Base
+from common.config import config as app_config
+
+logger = logging.getLogger(__name__)
 
 
 class Database:
     def __init__(self, url: str | None = None, *, echo: bool = False) -> None:
-        self.url = url or os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./matches.db")
+        self.url = url or app_config.POSTGRES_URL
         self.engine = create_async_engine(self.url, echo=echo)
         self.session_factory = async_sessionmaker(
             bind=self.engine, class_=AsyncSession, expire_on_commit=False
         )
+        logger.info("Database engine initialized")
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
@@ -25,23 +28,15 @@ class Database:
             try:
                 yield session
             except Exception:
+                logger.exception("Database session failed. Rolling back transaction")
                 await session.rollback()
+                logger.info("Database transaction rolled back")
                 raise
 
-    async def create_tables(self) -> None:
-        from src.backend.models import Match, Prediction  # noqa: F401
-
-        async with self.engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
-
-    async def drop_tables(self) -> None:
-        from app.models import Match, Prediction  # noqa: F401
-
-        async with self.engine.begin() as connection:
-            await connection.run_sync(Base.metadata.drop_all)
-
     async def close(self) -> None:
+        logger.info("Disposing database engine")
         await self.engine.dispose()
+        logger.info("Database engine disposed")
 
 
 database = Database()

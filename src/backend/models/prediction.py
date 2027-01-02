@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Uuid, JSON
+from sqlalchemy import CheckConstraint, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.backend.database.base import Base
@@ -42,4 +42,4 @@ class Prediction(Base):
     away_win_probability: Mapped[float] = mapped_column(nullable=False)
     comment: Mapped[str | None] = mapped_column(String(2000), nullable=True)
 
-    match: Mapped["Match"] = relationship(back_populates="prediction")
+    match: Mapped["Match"] = relationship(back_populates="prediction")  # noqa

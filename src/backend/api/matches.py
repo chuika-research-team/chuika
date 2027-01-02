@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -17,6 +18,8 @@ from src.backend.schemas.matches import (
     PredictionResponse,
     Probabilities,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/matches", tags=["Matches"])
 
@@ -61,6 +64,11 @@ async def get_matches(
         limit=params.limit,
         offset=params.offset,
     )
+    logger.info(
+        "Matches fetched: returned=%s total=%s",
+        len(matches),
+        total,
+    )
     return MatchesResponse(matches=matches, total=total)
 
 
@@ -74,6 +82,8 @@ async def get_match_prediction(
     matchId: UUID,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> PredictionResponse:
+    logger.info("Fetching prediction: match_id=%s", matchId)
+
     match_crud = MatchCRUD(session)
     match = await match_crud.get_by_id(matchId)
     if match is None:
@@ -87,6 +97,11 @@ async def get_match_prediction(
             f"Prediction for match {matchId} was not found.",
         )
 
+    logger.info(
+        "Prediction fetched successfully: match_id=%s",
+        matchId,
+    )
+
     return PredictionResponse(
         match_id=prediction.match_id,
         probabilities=Probabilities(
@@ -98,13 +113,3 @@ async def get_match_prediction(
         comment=prediction.comment,
         unaccounted_sourses=[],
     )
-
-
-@router.get(
-    "/{matchId}/prediction",
-    response_model=PredictionResponse,
-    responses={404: {"model": ErrorResponse}},
-    summary="Получить прогноз на конкретный матч",
-)
-async def get_match_prediction(matchId: UUID):
-    raise APIError(404, "MATCH_NOT_FOUND", f"Match {matchId} was not found.")

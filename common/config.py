@@ -19,6 +19,8 @@ class Config(BaseSettings):
     # Параметры приложения
     # BACKEND_PORT: int = 8000
     LOG_LEVEL: str = "INFO"
+    EXTERNAL_API_TOKEN: str
+    EXTERNAL_API_URL: str = "https://api.football-data.org/v4"
 
     # LLM_BASE_URL: str = "http://localhost:8000/v1"
     # MODELS_STORAGE_DIR: str = "/data/models"

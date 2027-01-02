@@ -19,6 +19,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 backend = [
+    "psycopg[binary]>=3.3.11",
+    "asyncpg>=0.32.0",
     "alembic>=1.20.1",
     "fastapi>=0.163.1",
     "sqlalchemy[asyncio]>=2.1.8",
